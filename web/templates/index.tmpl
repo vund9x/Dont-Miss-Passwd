@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" onclick="switchTab('argon2id')">Mã Hóa Argon2id</button>
+        <button type="button" class="tab-btn" onclick="switchTab('random')">Tạo Ngẫu Nhiên</button>
+      </div>
+
+      <div id="tab-argon2id" class="tab-content active">
+        <h1>Tạo Chuỗi Mã Hóa Argon2id</h1>
+      <p class="description">
+        Nhập từ gợi nhớ của bạn, hệ thống sẽ tạo chuỗi mã hóa Argon2id an toàn để lưu trữ.
+      </p>
+      {{if and .UsingEnvPepper (not .Error)}}
+      <div class="alert info">
+        Đang dùng master key từ biến môi trường <code>APP_MASTER_PEPPER</code>.
+      </div>
+      {{end}}
+      {{if not .PepperSet}}
+      <div class="alert warning">
+        Bạn chưa nhập master key và cũng chưa cấu hình <code>APP_MASTER_PEPPER</code>.
+      </div>
+      {{end}}
+
+      <form method="post" class="form">
+        <label for="hint">Từ gợi nhớ</label>
+        <input
+          id="hint"
+          name="hint"
+          type="text"
+          placeholder="Ví dụ: ten-thu-cung + ngay-sinh"
+          value="{{.Hint}}"
+          autocomplete="off"
+          required
+        >
+        <label for="master_key">Master key bí mật (pepper)</label>
+        <div style="position: relative;">
+          <input
+            id="master_key"
+            name="master_key"
+            type="password"
+            placeholder="Nhập master key bí mật (không lưu lại trên giao diện)"
+            autocomplete="off"
+            style="padding-right: 40px;"
+          >
+          <button type="button" onclick="togglePasswordVisibility('master_key', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; padding: 4px; margin: 0; color: var(--text-sub); display: flex; align-items: center; justify-content: center; cursor: pointer; width: auto; height: auto;" title="Hiển thị/Ẩn">
+            <svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg class="eye-off-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          </button>
+        </div>
+        <label class="checkbox">
+          <input id="deterministic" name="deterministic" type="checkbox" {{if .Deterministic}}checked{{end}}>
+          <span>Tạo chuỗi cố định (không random mỗi lần)</span>
+        </label>
+        <p class="note">
+          Khi bật chế độ này, cùng một từ gợi nhớ + master key bí mật sẽ luôn cho ra cùng một kết quả.
+        </p>
+        
+        <label class="checkbox" style="margin-top: 15px;">
+          <input id="show_advanced" name="show_advanced" type="checkbox" onchange="document.getElementById('advanced_params').style.display = this.checked ? 'block' : 'none'" {{if .ShowAdvanced}}checked{{end}}>
+          <span>Cấu hình thông số mã hóa nâng cao</span>
+        </label>
+        
+        <div id="advanced_params" style="{{if .ShowAdvanced}}display: block;{{else}}display: none;{{end}} margin-top: 10px; padding: 18px; border: 1px solid #cbd5e1; border-radius: 10px; background-color: #f8fafc;">
+           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px;">
+             <div style="display: flex; flex-direction: column; gap: 6px;" title="Số vòng lặp (iterations). Tăng giá trị làm chậm quá trình băm, chống lại tấn công brute-force.">
+               <label for="timeCost" style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Time Cost</label>
+               <input type="number" id="timeCost" name="timeCost" value="{{if .Params}}{{.Params.TimeCost}}{{else}}2{{end}}" min="1">
+             </div>
+             <div style="display: flex; flex-direction: column; gap: 6px;" title="Kích thước bộ nhớ RAM (MB) yêu cầu. Làm khó việc tấn công bằng phần cứng chuyên dụng (GPU/ASIC).">
+               <label for="memoryCostMB" style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Memory Cost (MB)</label>
+               <input type="number" id="memoryCostMB" name="memoryCostMB" value="{{if .Params}}{{.Params.MemoryCostMB}}{{else}}64{{end}}" min="1">
+             </div>
+             <div style="display: flex; flex-direction: column; gap: 6px;" title="Số luồng xử lý song song. Thường nên tùy chỉnh tương ứng với số lượng nhân (cores) của CPU trên máy chủ.">
+               <label for="threads" style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Threads</label>
+               <input type="number" id="threads" name="threads" value="{{if .Params}}{{.Params.Threads}}{{else}}2{{end}}" min="1">
+             </div>
+             <div style="display: flex; flex-direction: column; gap: 6px;" title="Chiều dài (tính bằng byte) của chuỗi khóa mã hóa đầu ra. Mặc định 16 byte tương đương 128 bit.">
+               <label for="keyLength" style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Key Length</label>
+               <input type="number" id="keyLength" name="keyLength" value="{{if .Params}}{{.Params.KeyLength}}{{else}}16{{end}}" min="16">
+             </div>
+             <div style="display: flex; flex-direction: column; gap: 6px;" title="Chiều dài (tính bằng byte) của đoạn nhiễu (salt) nhằm ngăn chặn tấn công bằng rainbow table.">
+               <label for="saltLength" style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Salt Length</label>
+               <input type="number" id="saltLength" name="saltLength" value="{{if .Params}}{{.Params.SaltLength}}{{else}}16{{end}}" min="8">
+             </div>
+           </div>
+        </div>
+
+        <button type="submit" style="margin-top: 20px;">Tạo mã Argon2id</button>
+      </form>
+
+      {{if .Error}}
+      <div class="alert error">{{.Error}}</div>
+      {{end}}
+
+      {{if .Encoded}}
+      <section class="result">
+        <h2>Kết quả mã hóa</h2>
+        <label for="hash_result" style="display: block; margin-bottom: 8px;">Mật Khẩu<span style="font-size: 0.85em; font-weight: normal; color: var(--text-sub); margin-left: 6px;">({{len .Hash}} ký tự)</span></label>
+        <div style="position: relative; margin-bottom: 20px;">
+          <input type="text" id="hash_result" readonly value="{{.Hash}}" style="padding-right: 80px; width: 100%; font-family: monospace; font-size: 1.1em;" />
+          <button type="button" onclick="copyHash(this)" style="position: absolute; top: 3px; right: 3px; bottom: 3px; padding: 0 14px; font-size: 0.9em; margin: 0; width: auto; height: auto;">Copy</button>
+        </div>
+
+        <details>
+          <summary style="cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 10px; user-select: none;">Hiển thị toàn bộ chuỗi mã hóa gốc</summary>
+          <div style="margin-top: 10px; padding: 16px; background-color: #1e293b; color: #e2e8f0; border-radius: 10px; font-family: 'Consolas', 'Monaco', monospace; font-size: 0.95em; word-break: break-all; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); letter-spacing: 0.5px; line-height: 1.5;">
+            {{.Encoded}}
+          </div>
+        </details>
+
+        <script>
+        function copyHash(btn) {
+          var copyText = document.getElementById("hash_result");
+          copyText.select();
+          copyText.setSelectionRange(0, 99999); /* For mobile */
+          
+          navigator.clipboard.writeText(copyText.value).then(function() {
+            var originalText = btn.innerText;
+            btn.innerText = "Đã copy!";
+            setTimeout(function() {
+              btn.innerText = originalText;
+            }, 2000);
+          }).catch(function(err) {
+            console.error('Lỗi khi copy: ', err);
+            // Fallback
+            document.execCommand("copy");
+            var originalText = btn.innerText;
+            btn.innerText = "Đã copy!";
+            setTimeout(function() {
+              btn.innerText = originalText;
+            }, 2000);
+          });
+        }
+        </script>
+      </section>
+      {{end}}
+      </div> <!-- end tab-argon2id -->
+
+      <div id="tab-random" class="tab-content">
+        <h1>Tạo Mật Khẩu Ngẫu Nhiên</h1>
+        
+        <div class="pwd-result-box">
+          <div class="pwd-result" id="rand-pwd-result">...</div>
+          <div class="pwd-actions">
+            <button type="button" class="icon-btn" onclick="generateRandomPassword()" title="Tạo mới">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.92-10.26l5.08 5.08"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="rand-copy-btn" onclick="copyRandomPassword()" title="Copy">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="options-group">
+          <h3>Options</h3>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <label for="rand-length">Length</label>
+            <input type="number" id="rand-length" value="16" min="5" max="128" oninput="generateRandomPassword()" style="font-family: inherit;">
+          </div>
+        </div>
+
+        <div class="options-group">
+          <h3>Include</h3>
+          <div class="checkbox-group">
+            <label class="checkbox">
+              <input type="checkbox" id="inc-uppercase" checked onchange="generateRandomPassword()">
+              <span>A-Z</span>
+            </label>
+            <label class="checkbox">
+              <input type="checkbox" id="inc-lowercase" checked onchange="generateRandomPassword()">
+              <span>a-z</span>
+            </label>
+            <label class="checkbox">
+              <input type="checkbox" id="inc-numbers" checked onchange="generateRandomPassword()">
+              <span>0-9</span>
+            </label>
+            <label class="checkbox">
+              <input type="checkbox" id="inc-symbols" checked onchange="generateRandomPassword()">
+              <span>!@#$%^&amp;*</span>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="min-numbers">Minimum numbers</label>
+              <input type="number" id="min-numbers" value="1" min="0" oninput="generateRandomPassword()">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="min-special">Minimum special</label>
+              <input type="number" id="min-special" value="1" min="0" oninput="generateRandomPassword()">
+            </div>
+          </div>
+
+          <label class="checkbox" style="margin-top: 16px;">
+            <input type="checkbox" id="avoid-ambiguous" onchange="generateRandomPassword()">
+            <span>Avoid ambiguous characters</span>
+          </label>
+        </div>
+      </div> <!-- end tab-random -->
+    </section>
+
+    <script>
+      // Toggle Password Visibility Logic
+      function togglePasswordVisibility(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const eyeIcon = btn.querySelector('.eye-icon');
+        const eyeOffIcon = btn.querySelector('.eye-off-icon');
+
+        if (input.type === 'password') {
+          input.type = 'text';
+          eyeIcon.style.display = 'none';
+          eyeOffIcon.style.display = 'block';
+        } else {
+          input.type = 'password';
+          eyeIcon.style.display = 'block';
+          eyeOffIcon.style.display = 'none';
+        }
+      }
+
+      // Tab Switching Logic
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        
+        document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`).classList.add('active');
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+      }
+
+      // Automatically switch to Argon2id tab if there is a result or error
+      // It's the default anyway, but just to be sure
+      
+      // Random Password Logic
+      function generateRandomPassword() {
+        const length = parseInt(document.getElementById('rand-length').value) || 16;
+        const incUpper = document.getElementById('inc-uppercase').checked;
+        const incLower = document.getElementById('inc-lowercase').checked;
+        const incNum = document.getElementById('inc-numbers').checked;
+        const incSym = document.getElementById('inc-symbols').checked;
+        const minNum = parseInt(document.getElementById('min-numbers').value) || 0;
+        const minSym = parseInt(document.getElementById('min-special').value) || 0;
+        const avoidAmb = document.getElementById('avoid-ambiguous').checked;
+
+        let upperChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        let lowerChars = "abcdefghijklmnopqrstuvwxyz";
+        let numChars = "0123456789";
+        let symChars = "!@#$%^&*";
+
+        if (avoidAmb) {
+          upperChars = upperChars.replace(/[IO]/g, ""); // Remove I, O
+          lowerChars = lowerChars.replace(/[ilo]/g, ""); // Remove i, l, o
+          numChars = numChars.replace(/[01]/g, ""); // Remove 0, 1
+        }
+
+        let allChars = "";
+        if (incUpper) allChars += upperChars;
+        if (incLower) allChars += lowerChars;
+        if (incNum) allChars += numChars;
+        if (incSym) allChars += symChars;
+
+        if (allChars.length === 0) {
+          document.getElementById('rand-pwd-result').textContent = "Chọn ít nhất 1 loại ký tự";
+          return;
+        }
+
+        let password = "";
+        let requiredChars = [];
+
+        if (incNum) {
+          for(let i=0; i<minNum; i++) {
+            if(numChars.length > 0) requiredChars.push(numChars[Math.floor(Math.random() * numChars.length)]);
+          }
+        }
+        if (incSym) {
+          for(let i=0; i<minSym; i++) {
+            if(symChars.length > 0) requiredChars.push(symChars[Math.floor(Math.random() * symChars.length)]);
+          }
+        }
+
+        let remainingLength = Math.max(0, length - requiredChars.length);
+        for (let i = 0; i < remainingLength; i++) {
+          password += allChars[Math.floor(Math.random() * allChars.length)];
+        }
+
+        password = password + requiredChars.join('');
+        
+        // Fisher-Yates shuffle
+        let arr = password.split('');
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        password = arr.join('');
+        
+        // Truncate if requirements force it to be longer than requested
+        password = password.slice(0, length);
+
+        document.getElementById('rand-pwd-result').textContent = password;
+      }
+
+      function copyRandomPassword() {
+        const pwd = document.getElementById('rand-pwd-result').textContent;
+        if (!pwd || pwd === "Chọn ít nhất 1 loại ký tự") return;
+        
+        const btn = document.getElementById('rand-copy-btn');
+        const originalHTML = btn.innerHTML;
+        
+        navigator.clipboard.writeText(pwd).then(() => {
+          btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="green" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+          setTimeout(() => { btn.innerHTML = originalHTML; }, 2000);
+        }).catch((err) => {
+          console.error('Lỗi khi copy: ', err);
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        generateRandomPassword();
+      });
+    </script>
+  </main>
+</body>
+</html>

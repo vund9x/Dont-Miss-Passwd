@@ -1,0 +1,33 @@
+# Go
+.gocache/
+.gomodcache/
+bin/
+build/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Wails
+wailsjs/
+bindings/
+app.manifest
+
+# Frontend (Node/Vite)
+node_modules/
+dist/
+.DS_Store
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db

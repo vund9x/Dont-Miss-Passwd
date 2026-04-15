@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Don't Miss Passwd</title>
+  <script type="module" crossorigin src="/assets/index.919e7700.js"></script>
+  <link rel="stylesheet" href="/assets/index.afc6b078.css">
+</head>
+
+<body>
+  <div id="app">
+    <main class="container">
+      <section class="card">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" onclick="switchTab('argon2id')">Mã Hóa Argon2id</button>
+          <button type="button" class="tab-btn" onclick="switchTab('random')">Tạo Ngẫu Nhiên</button>
+        </div>
+
+        <div id="tab-argon2id" class="tab-content active">
+          <h1>Tạo Chuỗi Mã Hóa Argon2id</h1>
+          <p class="description">
+            Nhập từ gợi nhớ của bạn, hệ thống sẽ tạo chuỗi mã hóa Argon2id an toàn để lưu trữ.
+          </p>
+
+          <div id="error-alert" class="alert error" style="display: none;"></div>
+
+          <form id="argon-form" class="form">
+            <label for="hint">Từ gợi nhớ</label>
+            <input id="hint" name="hint" type="text" placeholder="Ví dụ: ten-thu-cung + ngay-sinh" autocomplete="off"
+              required>
+            <label for="master_key">Master key bí mật (pepper)</label>
+            <div style="position: relative;">
+              <input id="master_key" name="master_key" type="password"
+                placeholder="Nhập master key bí mật (không lưu lại trên giao diện)" autocomplete="off"
+                style="padding-right: 40px;">
+              <button type="button" onclick="togglePasswordVisibility('master_key', this)"
+                style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; padding: 4px; margin: 0; color: var(--text-sub); display: flex; align-items: center; justify-content: center; cursor: pointer; width: auto; height: auto;"
+                title="Hiển thị/Ẩn">
+                <svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path
+                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                  </path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+            <label class="checkbox">
+              <input id="deterministic" name="deterministic" type="checkbox">
+              <span>Tạo chuỗi cố định (không random mỗi lần)</span>
+            </label>
+            <p class="note">
+              Khi bật chế độ này, cùng một từ gợi nhớ + master key bí mật sẽ luôn cho ra cùng một kết quả.
+            </p>
+
+            <label class="checkbox" style="margin-top: 15px;">
+              <input id="show_advanced" name="show_advanced" type="checkbox"
+                onchange="document.getElementById('advanced_params').style.display = this.checked ? 'block' : 'none'">
+              <span>Cấu hình thông số mã hóa nâng cao</span>
+            </label>
+
+            <div id="advanced_params"
+              style="display: none; margin-top: 10px; padding: 18px; border: 1px solid #cbd5e1; border-radius: 10px; background-color: #f8fafc;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px;">
+                <div style="display: flex; flex-direction: column; gap: 6px;" title="Số vòng lặp (iterations).">
+                  <label for="timeCost"
+                    style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Time
+                    Cost</label>
+                  <input type="number" id="timeCost" name="timeCost" value="2" min="1">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;"
+                  title="Kích thước bộ nhớ RAM (MB) yêu cầu.">
+                  <label for="memoryCostMB"
+                    style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Memory
+                    Cost (MB)</label>
+                  <input type="number" id="memoryCostMB" name="memoryCostMB" value="64" min="1">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;" title="Số luồng xử lý song song.">
+                  <label for="threads"
+                    style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Threads</label>
+                  <input type="number" id="threads" name="threads" value="2" min="1">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;"
+                  title="Chiều dài của chuỗi khóa mã hóa đầu ra.">
+                  <label for="keyLength"
+                    style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Key
+                    Length</label>
+                  <input type="number" id="keyLength" name="keyLength" value="16" min="16">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;" title="Chiều dài của đoạn nhiễu (salt).">
+                  <label for="saltLength"
+                    style="cursor: help; border-bottom: 1px dotted #94a3b8; padding-bottom: 1px; width: max-content;">Salt
+                    Length</label>
+                  <input type="number" id="saltLength" name="saltLength" value="16" min="8">
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" style="margin-top: 20px;">Tạo mã Argon2id</button>
+          </form>
+
+          <section id="result-section" class="result" style="display: none;">
+            <h2>Kết quả mã hóa</h2>
+            <label for="hash_result" style="display: block; margin-bottom: 8px;">Mật Khẩu<span id="hash_len"
+                style="font-size: 0.85em; font-weight: normal; color: var(--text-sub); margin-left: 6px;"></span></label>
+            <div style="position: relative; margin-bottom: 20px;">
+              <input type="text" id="hash_result" readonly
+                style="padding-right: 80px; width: 100%; font-family: monospace; font-size: 1.1em;" />
+              <button type="button" onclick="copyHash(this)"
+                style="position: absolute; top: 3px; right: 3px; bottom: 3px; padding: 0 14px; font-size: 0.9em; margin: 0; width: auto; height: auto;">Copy</button>
+            </div>
+
+            <details>
+              <summary
+                style="cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 10px; user-select: none;">
+                Hiển thị toàn bộ chuỗi mã hóa gốc</summary>
+              <div id="full_encoded"
+                style="margin-top: 10px; padding: 16px; background-color: #1e293b; color: #e2e8f0; border-radius: 10px; font-family: 'Consolas', 'Monaco', monospace; font-size: 0.95em; word-break: break-all; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); letter-spacing: 0.5px; line-height: 1.5;">
+              </div>
+            </details>
+          </section>
+        </div> <!-- end tab-argon2id -->
+
+        <div id="tab-random" class="tab-content">
+          <h1>Tạo Mật Khẩu Ngẫu Nhiên</h1>
+
+          <div class="pwd-result-box">
+            <div class="pwd-result" id="rand-pwd-result">...</div>
+            <div class="pwd-actions">
+              <button type="button" class="icon-btn" onclick="generateRandomPassword()" title="Tạo mới">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.92-10.26l5.08 5.08" />
+                </svg>
+              </button>
+              <button type="button" class="icon-btn" id="rand-copy-btn" onclick="copyRandomPassword()" title="Copy">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="options-group">
+            <h3>Options</h3>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="rand-length">Length</label>
+              <input type="number" id="rand-length" value="16" min="5" max="128" oninput="generateRandomPassword()"
+                style="font-family: inherit;">
+            </div>
+          </div>
+
+          <div class="options-group">
+            <h3>Include</h3>
+            <div class="checkbox-group">
+              <label class="checkbox">
+                <input type="checkbox" id="inc-uppercase" checked onchange="generateRandomPassword()">
+                <span>A-Z</span>
+              </label>
+              <label class="checkbox">
+                <input type="checkbox" id="inc-lowercase" checked onchange="generateRandomPassword()">
+                <span>a-z</span>
+              </label>
+              <label class="checkbox">
+                <input type="checkbox" id="inc-numbers" checked onchange="generateRandomPassword()">
+                <span>0-9</span>
+              </label>
+              <label class="checkbox">
+                <input type="checkbox" id="inc-symbols" checked onchange="generateRandomPassword()">
+                <span>!@#$%^&amp;*</span>
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="min-numbers">Minimum numbers</label>
+                <input type="number" id="min-numbers" value="1" min="0" oninput="generateRandomPassword()">
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="min-special">Minimum special</label>
+                <input type="number" id="min-special" value="1" min="0" oninput="generateRandomPassword()">
+              </div>
+            </div>
+
+            <label class="checkbox" style="margin-top: 16px;">
+              <input type="checkbox" id="avoid-ambiguous" onchange="generateRandomPassword()">
+              <span>Avoid ambiguous characters</span>
+            </label>
+          </div>
+        </div> <!-- end tab-random -->
+      </section>
+    </main>
+  </div>
+  
+</body>
+
+</html>
